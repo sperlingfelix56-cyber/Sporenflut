@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sporenflut</title>
+<meta name="claude:search" content="Sporenflut ist ein kleines Strategiespiel fürs Handy. Man setzt Pilzsporen auf einer Weltkarte aus, verbessert ihre Eigenschaften und muss alle Länder bewachsen, bevor das Gegenmittel fertig ist.">
+<style>
+:root{color-scheme:light;--meer:#cfe6e4;--karte:#f7fbfa;--text:#17343a;--land:#e8d9a8;--spore:#c9151d;--kur:#0f8f6f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--meer:#0f2a31;--karte:#17383f;--text:#e4f3f1;--land:#6f6a4c;--spore:#ff4d52;--kur:#3fd0a8}}
+body{margin:0;background:var(--meer);color:var(--text);font:16px system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:12px}
+h1{margin:0;font:700 28px Georgia,serif}
+p{margin:6px 0;min-height:2.6em}
+svg{width:100%;display:block;touch-action:manipulation}
+.bar{height:10px;background:var(--karte);border-radius:5px;overflow:hidden;margin:2px 0 8px}.bar i{display:block;height:100%;width:0}
+.up{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;color:var(--text);background:var(--karte);border:2px solid var(--spore);border-radius:12px;padding:10px;min-height:56px}button:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;align-items:center;margin:8px 0}.row button{min-height:40px;padding:6px 12px}
+#box{overflow:auto;max-height:55vh;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#3f86ad,#1c4e74)}
+path{stroke:#5d6b52;stroke-width:.3;stroke-linejoin:round}
+.kueste{fill:none;stroke:#8cc7d6;stroke-width:3.5;opacity:.45}
+text{fill:#14252b;stroke:#fff;stroke-width:.7;paint-order:stroke;font-size:4px;text-anchor:middle;pointer-events:none;display:none}
+.nah text{display:inline}text.ico{display:inline;font-size:7px}
+circle{fill:#d5141c;pointer-events:none}
+.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{flex:1;min-height:40px;padding:4px;font-size:14px}.tabs .an{background:#b3121a;color:#fff}
+#ub{position:fixed;top:0;right:8px;margin-top:calc(env(safe-area-inset-top,0px) + 8px);min-height:40px;padding:6px 10px}
+#ov{position:fixed;inset:0;z-index:5;background:var(--karte);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+#liste div{padding:6px 0;border-bottom:1px solid var(--land)}#liste h3{margin:14px 0 4px}
+#sieg{position:fixed;inset:0;z-index:6;background:var(--karte);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px;text-align:center}#sieg[hidden]{display:none}#level{display:grid;grid-template-columns:repeat(5,1fr)}#level button{font-size:11px;overflow-wrap:anywhere}
+#start{position:fixed;inset:0;z-index:7;background:var(--karte);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)}.raster{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.raster button{padding:6px 2px;font-size:13px;overflow-wrap:anywhere}
+#start h1{font-size:22px}#start h2{font-size:15px;margin:8px 0 4px}#start p{margin:2px 0;min-height:0;font-size:12px}#start .raster{gap:4px}#start .raster button{min-height:38px;padding:2px;font-size:12px;line-height:1.15;border-radius:8px}#start .raster small{font-size:9px}#start{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 48px)}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}button:disabled{cursor:default}path[data-i]{cursor:pointer}svg{-webkit-user-select:none;user-select:none}
+</style></head><body><main>
+<p id="lade">Wenn dieser Hinweis stehen bleibt, läuft das Spiel in dieser Ansicht nicht. Öffne den Link in Safari oder Chrome.</p>
+<h1>Sporenflut</h1>
+<small id="art"></small>
+<p id="msg" aria-live="polite">Tippe auf ein Land, um deine Sporen auszusetzen.</p>
+<div id="box"><svg id="map"></svg></div>
+<div class="row"><span id="land">Tippe auf ein Land für den Namen.</span><span><button id="minus" aria-label="Verkleinern">−</button> <button id="plus" aria-label="Vergrößern">+</button></span></div>
+<div>Bewachsen: <b id="pz">0 %</b></div><div class="bar"><i id="pb" style="background:var(--spore)"></i></div>
+<div>Gegenmittel: <b id="cz">0 %</b></div><div class="bar"><i id="cb" style="background:var(--kur)"></i></div>
+<div class="row"></div>
+<p><small>Meer blau. Weiß: bis 12 °C, Grün: 12 bis 30 °C, Orange: über 30 °C (grobe Durchschnitte). ✈ Flughafen, ⚓ Hafen.</small></p>
+<div class="row"><span><b id="pt">0</b> Sporenpunkte, Tag <span id="day">0</span></span><button id="tempo">⏩ 1×</button><button id="pause">Pause</button><button id="neu">Neu</button><button id="home" aria-label="Hauptmenü">🏠</button></div>
+<div class="tabs" id="tabs"></div><div class="up" id="up"></div>
+</main>
+<div id="start" hidden><h1>Sporenflut V.1</h1><p>Wähle Schwierigkeit und Level.</p><div id="wahl"></div></div>
+<div id="sieg" hidden><h2>🏆 Gewonnen!</h2><p id="stat"></p><button id="weiter"></button><button id="nochmal">Level wiederholen</button><button id="zumenu">🏠 Zum Hauptmenü</button></div>
+<button id="ub">📋 Länder</button>
+<div id="ov" hidden><div class="row"><b>Länderübersicht</b><button id="zu">Schließen</button></div><div class="tabs" id="kat"><button data-k="0">Nicht befallen</button><button data-k="1">Befallen</button><button data-k="2">Komplett befallen</button></div><div id="liste"></div></div><script>window.jsVectorMap={addMap:(n,d)=>window.W=d}</script>
+<script src="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js"></script>
+<script>
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+const U={Vermehrung:[["keim","Keimkraft","Wächst schneller"],["zyklus","Brutzyklus","Noch schnellere Teilung"],["ernte","Ausbeute","Mehr Punkte"]],
+Übertragung:[["wind","Wind","Nachbarländer"],["luft","Luftfracht","Flughäfen"],["see","Schiffsfracht","Seehäfen"],["tier","Zugvögel","Zufällige Fernsprünge"]],
+Resistenz:[["tarn","Tarnung","Forschung langsamer"],["mittel","Gegenmittel-Resistenz","Mittel wirkt später"],["hitze","Hitze","Orange Länder"],["kalt","Kälte","Weiße Länder"]]};
+let tab="Vermehrung",lv={},gp,gf;
+const HEISS="SA AE OM YE IQ KW QA EG LY DZ SD SS TD NE ML MR BF SN DJ ER".split(" ");
+const KALT="CA RU NO SE FI IS GL EE LV LT BY UA PL DK DE NL BE LU CZ SK AT CH GB IE MN CN KP KZ KG TJ AQ TF FK".split(" ");
+const AIR="US CA MX BR AR CL CO PE CU GB IE DE FR ES PT IT CH NL PL SE NO FI GR TR RU UA AE SA QA IL IR IN PK TH ID MY PH VN CN KR JP AU NZ ZA EG MA NG KE ET IS GL XN XS".split(" "),HAFEN="US CA MX PA CU BR AR CL PE CO VE GB FR ES PT IT NL BE DE DK NO SE PL GR TR RU UA EG MA DZ NG GH SN AO ZA TZ KE SA AE OM IR IN PK LK BD MM TH VN MY ID PH CN KR JP AU NZ PG MG IS GL XN XS".split(" ");
+let speed=1;const S=.05,MIN=2250,SPAET=2000; // 200 ms pro Tag: Vollbefall nach 5 bis 10 Minuten möglich
+let C=[],f,pts,cure,day,start,paused,over,zoom=1;
+const de=new Intl.DisplayNames(["de"],{type:"region"});
+function el(t,at,p){const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);(p||$("map")).append(e);return e}
+const in_=(c,x,y)=>{const b=c.box,p=$("map").createSVGPoint();p.x=x;p.y=y;return x>=b.x&&x<=b.x+b.width&&y>=b.y&&y<=b.y+b.height&&c.path.isPointInFill(p)};
+function kueste(c){const L=c.path.getTotalLength();let best,d=1e9;
+ for(let i=0;i<60;i++){const p=c.path.getPointAtLength(L*i/60);
+  for(let a=0;a<8;a++){const x=p.x+2.5*Math.cos(a*.785),y=p.y+2.5*Math.sin(a*.785),w=Math.hypot(p.x-c.x,p.y-c.y);
+   if(w<d&&!C.some(o=>in_(o,x,y))){d=w;best={x,y}}}}
+ return best}
+function bau(){
+ $("map").setAttribute("viewBox","0 -40 "+W.width+" "+(W.height+80));
+ const roh=Object.entries(W.paths).filter(([c])=>c!="AQ").map(([code,p])=>{let name=p.name;try{name=de.of(code)}catch(e){}return{code,name,d:p.path}});
+ const w=W.width;for(const [code,name,h] of [["XN","Nordpol",-34],["XS","Südpol",W.height+6]])roh.push({code,name,d:`M20 ${h+8}Q${w*.15} ${h-4} ${w*.3} ${h+7}T${w*.55} ${h+4}T${w*.8} ${h+6}T${w-20} ${h+9}L${w-45} ${h+27}Q${w*.7} ${h+38} ${w*.5} ${h+29}T40 ${h+27}Z`});
+ for(const c of roh)el("path",{d:c.d,class:"kueste"});
+ C=roh.map((c,i)=>{const path=el("path",{d:c.d,"data-i":i}),m=c.d.split(/(?=M)/).map(d=>{const t=el("path",{d}),r=t.getBBox();t.remove();return r}).sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+  return Object.assign(c,{path,m,box:path.getBBox(),x:m.x+m.width/2,y:m.y+m.height/2})});
+ gp=el("g",{});const gt=el("g",{});gf=el("g",{});
+ for(const c of C){c.nb=C.map((o,j)=>[Math.hypot(o.x-c.x,o.y-c.y),j]).sort((a,b)=>a[0]-b[0]).slice(1,5).map(a=>a[1]);
+  c.k=HEISS.includes(c.code)?"heiß":KALT.includes(c.code)||c.code=="XN"||c.code=="XS"?"kalt":"";
+  c.farbe=c.k=="heiß"?"#d99a52":c.k=="kalt"?"#e9eef0":"#7fa564";c.air=AIR.includes(c.code);
+  const h=HAFEN.includes(c.code)&&kueste(c);c.hafen=!!h;
+  el("text",{x:c.x,y:c.y},gt).textContent=c.name;
+  if(c.air)el("text",{x:c.x,y:c.y-4,class:"ico"},gt).textContent="✈";
+  if(h)el("text",{x:h.x,y:h.y+2.5,class:"ico"},gt).textContent="⚓";
+  const n=Math.max(6,Math.min(45,c.m.width*c.m.height/50|0));c.pkt=[];
+  for(let t=0;t<400&&c.pkt.length<n;t++){const x=c.m.x+Math.random()*c.m.width,y=c.m.y+Math.random()*c.m.height;if(in_(c,x,y))c.pkt.push({x,y})}
+  if(!c.pkt.length)c.pkt=[{x:c.x,y:c.y}]}
+}
+const mean=()=>f.reduce((a,b)=>a+b,0)/f.length;
+const P=[{n:"Schimmel",i:"Ausgewogen, ideal zum Start.",g:1,c:1,j:1},
+{n:"Hefe",i:"Wächst schneller, die Forschung auch.",g:1.2,c:1.15,j:1},
+{n:"Frost",i:"Liebt Kälte, leidet bei Hitze.",g:1,c:1.15,j:1,frei:"kalt",weh:"heiß"},
+{n:"Wüste",i:"Liebt Hitze, leidet bei Kälte.",g:1,c:1.25,j:1,frei:"heiß",weh:"kalt"},
+{n:"Flugspore",i:"Springt weit, das Mittel kommt sehr schnell.",g:1.1,c:1.45,j:2},
+{n:"Höhlen",i:"Wächst langsam, die Forschung ist träge.",g:.8,c:.95,j:1},
+{n:"Glut",i:"Hitze liegt ihm, Kälte bremst. Starke Forschung.",g:1.15,c:1.55,j:1,frei:"heiß",weh:"kalt"},
+{n:"Eis",i:"Kälte liegt ihm, Hitze bremst. Starke Forschung.",g:1.1,c:1.6,j:1,frei:"kalt",weh:"heiß"},
+{n:"Schatten",i:"Springt selten, du brauchst gute Übertragung.",g:1.2,c:1.5,j:.5},
+{n:"Königs",i:"Das Finale: stark, aber die Welt wehrt sich hart.",g:1.25,c:1.85,j:1.3}];
+const ST=[["Einfach",.7],["Mittel",1],["Extrem",1.35],["Extrem Hardcore",1.7]];
+let lvl=0,stufe=0,siege=[0,0,0,0];
+try{const g=JSON.parse(localStorage.getItem("sf_siege"));if(g)siege=siege.map((v,i)=>g[i]||0);else siege[0]=Math.min(9,+localStorage.getItem("sf_frei")||0)}catch(e){}
+const offen=d=>d==0||siege[d-1]>=10;
+function level(){$("art").textContent=ST[stufe][0]+", Level "+(lvl+1)+" ("+P[lvl].n+"pilz): "+P[lvl].i}
+function menu(){paused=true;$("sieg").hidden=true;$("start").hidden=false;
+ $("wahl").replaceChildren(...ST.map(([n],d)=>{const box=document.createElement("section");
+  box.innerHTML=`<h2>${offen(d)?"":"🔒 "}${n}: ${siege[d]}/10</h2>`+(offen(d)?"":`<p>Gewinne alle 10 Level auf ${ST[d-1][0]}.</p>`);
+  const g=document.createElement("div");g.className="raster";
+  P.forEach((p,k)=>{const b=document.createElement("button"),zu=!offen(d)||k>siege[d];b.disabled=zu;b.innerHTML=`${zu?"🔒":k<siege[d]?"✅":"▶"} ${k+1}<br><small>${p.n}</small>`;
+   b.onclick=()=>{stufe=d;lvl=k;$("start").hidden=true;neu()};g.append(b)});
+  box.append(g);return box}))}
+function sieg(){over=true;siege[stufe]=Math.max(siege[stufe],lvl+1);try{localStorage.setItem("sf_siege",JSON.stringify(siege))}catch(e){}
+ $("msg").textContent="Gewonnen! 100 % der Welt sind befallen.";
+ $("stat").textContent=ST[stufe][0]+": 100 % der Welt in "+day+" Tagen befallen. "+(lvl<9?"Level "+(lvl+2)+" ist frei!":stufe<3?ST[stufe+1][0]+" ist freigeschaltet!":"Du hast alles geschafft!");
+ $("weiter").textContent=lvl<9?"Nächstes Level":"Zum Hauptmenü";$("sieg").hidden=false}
+$("weiter").onclick=()=>{if(lvl<9){lvl++;neu()}else menu()};$("nochmal").onclick=()=>neu();$("home").onclick=menu;$("zumenu").onclick=menu;
+function neu(){$("sieg").hidden=true;level();f=C.map(()=>0);lv={};for(const k in U)for(const u of U[k])lv[u[0]]=0;pts=cure=day=0;start=paused=over=false;
+ gp.replaceChildren();gf.replaceChildren();C.forEach(c=>c.n=0);$("msg").textContent="Tippe auf ein Land, um deine Sporen auszusetzen.";draw()}
+function seed(j,von,o){if(f[j])return;const c=C[j];f[j]=.05;
+ const q=o||c.pkt[Math.random()*c.pkt.length|0];c.pkt.sort((a,b)=>Math.hypot(a.x-q.x,a.y-q.y)-Math.hypot(b.x-q.x,b.y-q.y));if(o)c.pkt.unshift(o);
+ if(von!=null){const a=C[von],p=el("circle",{r:2},gf);p.animate([{transform:`translate(${a.x}px,${a.y}px)`},{transform:`translate(${q.x}px,${q.y}px)`}],{duration:900,fill:"forwards"}).onfinish=()=>p.remove()}
+ $("msg").textContent="Sporen erreichen "+c.name+"."}
+function tick(){
+ if(!start||paused||over)return;day++;const alt=mean();
+ f=f.map((v,i)=>{const p=P[lvl],k=p.g*(C[i].k&&C[i].k!=p.frei?(.4+.2*lv[C[i].k=="heiß"?"hitze":"kalt"])*(C[i].k==p.weh?.8:1):1);return v?Math.min(day<MIN?.99:1,v+S*(v*(1-v)*.14*(1+.2*lv.keim+.2*lv.zyklus)*k+(v>.85?.02:0)+(mean()>.9?.03:0))):0});
+ f.forEach((v,i)=>{if(v<.1)return;for(const j of C[i].nb)if(Math.random()<S*.035*(1+.5*lv.wind))seed(j,i);
+  if(Math.random()<S*.0008*(1+2*lv.tier)*P[lvl].j)seed(Math.random()*C.length|0,i);
+  for(const [art,u,p] of [["air","luft",.01],["hafen","see",.007]])if(v>.15&&C[i][art]&&Math.random()<S*p*(1+.7*lv[u])*P[lvl].j){const z=C.map((c,j)=>c[art]?j:-1).filter(j=>j>=0);seed(z[Math.random()*z.length|0],i)}});
+ if(mean()>.85)C.forEach((c,j)=>{if(!f[j]&&Math.random()<S*.15)seed(j,c.nb.find(n=>f[n]))});
+ const m=Math.min(1,(day-SPAET)/1000);if(m>0)C.forEach((c,j)=>{if(!f[j]&&Math.random()<.01)seed(j,c.nb.find(n=>f[n]));if(f[j]||m===1)f[j]=Math.max(f[j],m)});
+ const t=mean();pts+=((t-alt)*320+.25*S)*(1+.15*lv.ernte);
+ if(t>.2){if(!cure)$("msg").textContent="Die Forschung beginnt mit einem Gegenmittel!";cure=Math.min(100,cure+S*1.6*P[lvl].c*ST[stufe][1]*t*(1-.15*lv.tarn)*(1-.15*lv.mittel))}
+ if(f.every(v=>v===1))sieg();
+ else if(cure>=100){over=true;$("msg").textContent="Verloren. "+"Das Gegenmittel ist fertig."+" Tippe auf Neu."}
+ draw()}
+function draw(){
+ C.forEach((c,i)=>{c.path.style.fill=f[i]?"rgb("+[1,3,5].map((o,k)=>Math.round(parseInt(c.farbe.substr(o,2),16)*(1-.45*f[i])+[179,18,26][k]*.45*f[i]))+")":c.farbe;
+  const n=Math.ceil(f[i]*c.pkt.length);while(c.n<n){const p=c.pkt[c.n++];el("circle",{cx:p.x,cy:p.y,r:1.4},gp)}});
+ const t=Math.floor(mean()*100)||0;
+ $("pz").textContent=t+" %";$("pb").style.width=t+"%";$("cz").textContent=Math.floor(cure)+" %";$("cb").style.width=cure+"%";
+ $("pt").textContent=Math.floor(pts);if(!$("ov").hidden)ueber();$("day").textContent=day;$("pause").textContent=paused?"Weiter":"Pause";
+ [...$("tabs").children].forEach(b=>b.className=b.textContent==tab?"an":"");
+ $("up").replaceChildren(...U[tab].map(([id,n,info])=>{const b=document.createElement("button"),l=lv[id],c=8+l*7;
+  b.innerHTML=`<b>${n} ${l}/3</b><br><small>${info}<br>${l<3?c+" Punkte":"Maximal"}</small>`;b.disabled=over||l>=3||pts<c;
+  b.onpointerdown=()=>{if(!b.disabled){pts-=c;lv[id]++;draw()}};return b}))}
+for(const k in U){const b=document.createElement("button");b.textContent=k;b.onclick=()=>{tab=k;draw()};$("tabs").append(b)}
+$("map").onclick=e=>{if(gezogen)return;let i=e.target.dataset.i;
+ if(i===undefined){const q=new DOMPoint(e.clientX,e.clientY).matrixTransform($("map").getScreenCTM().inverse());let d=15;C.forEach((o,j)=>{const w=Math.hypot(o.x-q.x,o.y-q.y);if(w<d){d=w;i=j}})}
+ if(i===undefined)return;const c=C[i];
+ $("land").textContent=c.name+(c.air?" ✈":"")+(c.hafen?" ⚓":"")+(c.k?" ("+c.k+")":"")+": "+(f[i]*100|0)+" %";
+ if(!start){start=true;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($("map").getScreenCTM().inverse());seed(+i,null,{x:p.x,y:p.y});pts=8;draw()}};
+function z(n){const b=$("box"),x=(b.scrollLeft+b.clientWidth/2)/b.scrollWidth,y=(b.scrollTop+b.clientHeight/2)/b.scrollHeight;
+ zoom=Math.max(1,Math.min(8,n));$("map").style.width=zoom*100+"%";$("map").classList.toggle("nah",zoom>=4);
+ b.scrollLeft=x*b.scrollWidth-b.clientWidth/2;b.scrollTop=y*b.scrollHeight-b.clientHeight/2}
+$("plus").onclick=()=>z(zoom*2);$("minus").onclick=()=>z(zoom/2);
+$("pause").onclick=()=>{paused=!paused;draw()};$("tempo").onclick=()=>{speed=speed==1?1.5:1;$("tempo").textContent="⏩ "+(speed==1?"1×":"1,5×")};
+$("neu").onclick=()=>neu();
+const FL={};for(const m of "AF652230 AL28748 DZ2381741 AO1246700 AR2780400 AM29743 AU7692024 AT83871 AZ86600 BS13943 BD147570 BY207600 BE30528 BZ22966 BJ114763 BT38394 BO1098581 BA51209 BW582000 BR8515767 BN5765 BG110879 BF272967 BI27834 KH181035 CM475442 CA9984670 CF622984 TD1284000 CL756102 CN9596961 CO1141748 CG342000 CD2344858 CR51100 CI322463 HR56594 CU109884 CY9251 CZ78865 DK43094 DJ23200 DO48671 EC276841 EG1002450 SV21041 GQ28051 ER117600 EE45227 ET1104300 FJ18272 FI338424 FR551695 GF83534 GA267668 GM11295 GE69700 DE357588 GH238533 GR131957 GL2166086 GT108889 GN245857 GW36125 GY214969 HT27750 HN112492 HU93028 IS103000 IN3287263 ID1904569 IR1648195 IQ438317 IE70273 IL22072 IT301340 JM10991 JP377975 JO89342 KZ2724900 KE580367 KP120540 KR100210 XK10887 KW17818 KG199951 LA236800 LV64559 LB10452 LS30355 LR111369 LY1759541 LT65300 LU2586 MK25713 MG587041 MW118484 MY330803 ML1240192 MR1030700 MX1964375 MD33846 MN1564110 ME13812 MA446550 MZ801590 MM676578 NA825615 NP147181 NL41850 NC18575 NZ270467 NI130373 NE1267000 NG923768 NO323802 OM309500 PK881912 PS6020 PA75417 PG462840 PY406752 PE1285216 PH342353 PL312696 PT92212 PR8870 QA11586 RO238397 RU17098242 RW26338 SA2149690 SN196722 RS77474 SL71740 SK49037 SI20273 SB28896 SO637657 ZA1221037 SS619745 ES505992 LK65610 SD1861484 SR163820 SZ17364 SE450295 CH41285 SY185180 TW36193 TJ143100 TZ945087 TH513120 TL14874 TG56785 TT5130 TN163610 TR783562 TM488100 UG241550 UA603500 AE83600 GB242495 US9372610 UY181034 UZ447400 VU12189 VE916445 VN331212 EH266000 YE527968 ZM752612 ZW390757 FK12173 TF7747".matchAll(/([A-Z]{2})(\d+)/g))FL[m[1]]=+m[2];
+// Die Pole haben eigene Werte
+const km=c=>c.name=="Nordpol"?14000000:c.name=="Südpol"?14200000:FL[c.code]||0,nf=n=>Math.round(n).toLocaleString("de");
+function ueber(){let ges=0,bef=0;const g=[[],[],[]];
+ C.forEach((c,i)=>{const q=km(c),x=q*f[i];ges+=q;bef+=x;g[f[i]===1?2:f[i]?1:0].push([c.name,`<div><b>${c.name}</b><br><small>${q?nf(x)+" von "+nf(q)+" km²":"Fläche unbekannt"} (${f[i]*100|0} %)</small></div>`])});
+ const t=l=>l.sort((x,y)=>x[0].localeCompare(y[0],"de")).map(x=>x[1]).join("");
+ $("liste").innerHTML=`<p>${nf(bef)} von ${nf(ges)} km² befallen (${(bef/ges*100).toFixed(1)} %)</p><h3>${["Nicht befallen","Befallen","Komplett befallen"][kat]}: ${g[kat].length}</h3>${t(g[kat])||"<p>Noch kein Land in dieser Kategorie.</p>"}`;
+ [...$("kat").children].forEach((e,k)=>{e.className=k==kat?"an":"";e.textContent=["Nicht befallen","Befallen","Komplett befallen"][k]+" ("+g[k].length+")"})}
+let kat=1;
+[...$("kat").children].forEach((e,k)=>e.onclick=()=>{kat=k;ueber()});
+$("ub").onclick=()=>{$("ov").hidden=false;ueber()};$("zu").onclick=()=>$("ov").hidden=true;
+// PC: Mausrad zoomt, gedrückte Maus verschiebt die Karte
+let zieh=null,gezogen=false;
+$("box").addEventListener("wheel",e=>{e.preventDefault();z(e.deltaY<0?zoom*1.25:zoom/1.25)},{passive:false});
+$("box").onpointerdown=e=>{gezogen=false;zieh=e.pointerType=="mouse"?{x:e.clientX,y:e.clientY,l:$("box").scrollLeft,t:$("box").scrollTop}:null};
+window.addEventListener("pointermove",e=>{if(!zieh)return;const dx=e.clientX-zieh.x,dy=e.clientY-zieh.y;if(Math.hypot(dx,dy)>4)gezogen=true;$("box").scrollLeft=zieh.l-dx;$("box").scrollTop=zieh.t-dy});
+window.addEventListener("pointerup",()=>zieh=null);
+$("lade").remove();
+if(window.W){bau();neu();menu();(function lauf(){tick();setTimeout(lauf,200/speed)})()}else $("msg").textContent="Die Weltkarte konnte nicht geladen werden. Öffne das Spiel über das Menü ⋮ in Chrome oder Safari, mit Internet.";
+</script></body></html>
