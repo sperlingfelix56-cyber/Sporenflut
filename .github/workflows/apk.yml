@@ -1,0 +1,27 @@
+name: APK bauen
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Projekt anlegen und Karte fest einbauen
+        run: |
+          mkdir www
+          cp index.html www/
+          curl -fsSL https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js -o www/world.js
+          sed -i 's#https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/maps/world.js#world.js#' www/index.html
+          npm init -y
+          npm install @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3
+          npx cap init Sporenflut de.sporenflut.app --web-dir www
+          npx cap add android
+      - name: APK bauen
+        run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sporenflut-V1
+          path: android/app/build/outputs/apk/debug/app-debug.apk
